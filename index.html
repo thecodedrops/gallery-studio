@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumina Studio — Local Gallery & Carousel Organizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#111115',
+              card: '#18181e',
+              hover: '#22222b',
+              border: '#272732',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+              text: '#f4f4f6',
+              muted: '#9494a3'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: #2c2c38 #09090b;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c2c38;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f50;
+    }
+
+    /* True-aspect-ratio Masonry Layout */
+    .masonry-grid {
+      column-count: 1;
+      column-gap: 14px;
+    }
+    @media (min-width: 540px) { .masonry-grid { column-count: 2; } }
+    @media (min-width: 900px) { .masonry-grid { column-count: 3; } }
+    @media (min-width: 1280px) { .masonry-grid { column-count: 4; } }
+    @media (min-width: 1640px) { .masonry-grid { column-count: 5; } }
+    @media (min-width: 2100px) { .masonry-grid { column-count: 6; } }
+
+    .masonry-item {
+      break-inside: avoid;
+      margin-bottom: 14px;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #14141a;
+      border: 1px solid #23232e;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .masonry-item:hover {
+      border-color: #3f3f52;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+    }
+    .masonry-item.selected {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px #6366f1, 0 12px 28px -6px rgba(99, 102, 241, 0.35);
+    }
+    .masonry-item img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .masonry-item:hover img {
+      transform: scale(1.015);
+    }
+
+    /* Horizontal Carousel Styling */
+    .carousel-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      touch-action: pan-y;
+      background: radial-gradient(circle at 50% 48%, #15151d 0%, #070709 85%);
+    }
+
+    .carousel-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      will-change: transform;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .carousel-track.dragging {
+      transition: none;
+    }
+
+    .carousel-slide {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 0 8px;
+      cursor: pointer;
+    }
+
+    .carousel-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      overflow: hidden;
+      transform: scale(0.76);
+      opacity: 0.44;
+      filter: brightness(0.62) saturate(0.85);
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .carousel-slide:hover .carousel-card:not(.active) {
+      opacity: 0.72;
+      filter: brightness(0.82);
+      transform: scale(0.79);
+    }
+
+    .carousel-card.active {
+      transform: scale(1);
+      opacity: 1;
+      filter: brightness(1) saturate(1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      z-index: 10;
+      cursor: default;
+    }
+
+    .carousel-card img {
+      display: block;
+      max-height: calc(100vh - 116px);
+      max-width: 82vw;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      pointer-events: none;
+      border-radius: 10px;
+    }
+
+    /* Subtle animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease forwards;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-studio-text font-sans antialiased h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Hidden Folder Input -->
+  <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden" />
+
+  <!-- Top Header Bar -->
+  <header class="h-14 border-b border-studio-border bg-studio-panel/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="toggleSidebarBtn" title="Toggle Sidebar" class="p-2 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+        </div>
+        <span class="font-semibold tracking-tight text-sm sm:text-base hidden sm:inline">Lumina</span>
+      </div>
+
+      <span class="text-studio-border hidden sm:inline">/</span>
+
+      <!-- Dynamic Breadcrumb / Mode Title -->
+      <div id="headerBreadcrumb" class="flex items-center gap-1.5 text-sm text-studio-muted truncate">
+        <span class="truncate">No folder loaded</span>
+      </div>
+    </div>
+
+    <!-- Right Header Controls -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Folder View Specific Controls -->
+      <div id="folderControls" class="hidden items-center gap-2">
+        <label class="hidden md:flex items-center gap-2 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer hover:border-zinc-600 transition select-none">
+          <input type="checkbox" id="recursiveToggle" class="accent-indigo-500 rounded cursor-pointer" checked />
+          <span>Include subfolders</span>
+        </label>
+
+        <button id="selectAllBtn" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border text-studio-muted hover:text-white hover:bg-studio-hover transition">
+          Select All
+        </button>
+      </div>
+
+      <!-- Custom View Specific Controls -->
+      <div id="customViewControls" class="hidden items-center gap-2">
+        <span id="carouselCounterBadge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-studio-card border border-studio-border text-studio-muted">
+          0 / 0
+        </span>
+        <button id="manageCustomViewBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:bg-studio-hover transition">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          <span>Manage Items</span>
+        </button>
+      </div>
+
+      <button id="uploadFolderBtn" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white shadow-sm transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        <span>Open Folder</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="w-72 bg-studio-panel border-r border-studio-border flex flex-col shrink-0 transition-all duration-200 z-20 absolute md:relative inset-y-0 left-0 transform -translate-x-full md:translate-x-0">
+      <div class="flex-1 overflow-y-auto p-3 space-y-6">
+
+        <!-- Custom Views Section -->
+        <div>
+          <div class="flex items-center justify-between px-2 mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-studio-muted">Custom Views</span>
+            <button id="newCustomViewSidebarBtn" title="Create Custom View" class="p-1 rounded-md text-studio-muted hover:text-white hover:bg-studio-hover transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </button>
+          </div>
+          <div id="customViewsList" class="space-y-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Folder Hierarchy Section -->
+        <div>
+          <div class="flex items-center justify-between px-2 mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-studio-muted">Folders</span>
+            <span id="totalImagesCount" class="text-[11px] text-studio-muted">0 imgs</span>
+          </div>
+          <div id="folderTreeContainer" class="space-y-0.5 text-sm">
+            <div class="px-2 py-4 text-xs text-studio-muted text-center border border-dashed border-studio-border rounded-lg">
+              Upload a local folder to browse its directory tree
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sidebar Footer Stats -->
+      <div class="p-3 border-t border-studio-border text-[11px] text-studio-muted flex items-center justify-between bg-studio-bg/40">
+        <span>Local-only • Zero upload</span>
+        <span id="sidebarMemoryHint">Ready</span>
+      </div>
+    </aside>
+
+    <!-- Backdrop for mobile sidebar -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-10 hidden md:hidden"></div>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 flex flex-col overflow-hidden relative bg-studio-bg">
+
+      <!-- Empty / Welcome State -->
+      <div id="emptyStateView" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-md w-full bg-studio-panel border border-studio-border rounded-2xl p-8 shadow-2xl">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-5">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+            </svg>
+          </div>
+          <h1 class="text-xl font-semibold text-white mb-2">Open a Local Image Folder</h1>
+          <p class="text-sm text-studio-muted mb-6 leading-relaxed">
+            Select any folder on your device. All images across subfolders will be indexed instantly in your browser, ready for masonry browsing and full-screen custom carousels.
+          </p>
+          <button id="heroUploadBtn" class="w-full py-3 px-4 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white font-medium text-sm shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+            </svg>
+            <span>Choose Folder</span>
+          </button>
+          <p class="text-[11px] text-studio-muted mt-4">
+            Supports JPG, PNG, WEBP, GIF, SVG, AVIF, BMP
+          </p>
+        </div>
+      </div>
+
+      <!-- Folder View (Masonry Gallery + Subfolders) -->
+      <div id="folderViewContainer" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 pb-28">
+        <!-- Folder Header Info & Mobile Subfolder Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 id="currentFolderTitle" class="text-lg sm:text-xl font-semibold text-white">Folder</h2>
+            <p id="currentFolderSubtitle" class="text-xs text-studio-muted mt-0.5">0 images</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex md:hidden items-center gap-1.5 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer">
+              <input type="checkbox" id="recursiveToggleMobile" class="accent-indigo-500 rounded" checked />
+              <span>Subfolders</span>
+            </label>
+            <button id="addCurrentFolderToViewBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:border-indigo-500/60 hover:bg-studio-hover transition">
+              <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>Add Folder to View</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Direct Subfolders Strip -->
+        <div id="subfoldersSection" class="hidden mb-6">
+          <div class="text-xs font-medium text-studio-muted uppercase tracking-wider mb-2.5">Subfolders</div>
+          <div id="subfoldersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <!-- Subfolder cards injected here -->
+          </div>
+        </div>
+
+        <!-- Masonry Image Grid -->
+        <div id="masonryGrid" class="masonry-grid">
+          <!-- Images injected here -->
+        </div>
+
+        <div id="emptyFolderNotice" class="hidden py-16 text-center text-sm text-studio-muted">
+          No images directly in this folder. Enable "Include subfolders" or open a subfolder above.
+        </div>
+      </div>
+
+      <!-- Custom View (Immersive Horizontal Carousel Browser) -->
+      <div id="customViewContainer" class="hidden flex-1 flex flex-col overflow-hidden relative">
+        <div id="carouselViewport" class="carousel-viewport">
+          <div id="carouselTrack" class="carousel-track">
+            <!-- Carousel slides injected dynamically -->
+          </div>
+
+          <!-- Left / Right Navigation Buttons -->
+          <button id="carouselPrevBtn" title="Previous (Left Arrow)" class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+
+          <button id="carouselNextBtn" title="Next (Right Arrow)" class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+
+          <!-- Subtle Bottom Active Image Caption Pill -->
+          <div id="carouselCaptionBar" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[90vw] px-3.5 py-1.5 rounded-full bg-black/65 border border-white/10 backdrop-blur-md flex items-center gap-3 text-xs text-zinc-300 pointer-events-none">
+            <span id="carouselActiveName" class="font-medium text-white truncate max-w-[45vw]">image.jpg</span>
+            <span class="text-white/25">•</span>
+            <span id="carouselActiveFolder" class="text-zinc-400 truncate max-w-[30vw]">folder</span>
+          </div>
+        </div>
+
+        <!-- Empty Custom View State -->
+        <div id="emptyCustomViewNotice" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-studio-bg z-10">
+          <div class="max-w-sm bg-studio-panel border border-studio-border rounded-2xl p-6">
+            <h3 class="text-base font-semibold text-white mb-1.5">This Custom View is Empty</h3>
+            <p class="text-xs text-studio-muted mb-4 leading-relaxed">
+              Browse any folder in the sidebar to select individual images or add entire folders (including subfolders) into this view.
+            </p>
+            <button id="backToFoldersBtn" class="px-4 py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
+              Browse Folders
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Multi-Select Action Bar -->
+      <div id="selectionActionBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-studio-panel/95 border border-indigo-500/40 backdrop-blur-xl shadow-2xl shadow-black/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 sm:gap-4 animate-fade-up">
+        <div class="flex items-center gap-2">
+          <span id="selectedCountBadge" class="px-2 py-0.5 rounded-md bg-indigo-500 text-white text-xs font-semibold">0</span>
+          <span class="text-xs sm:text-sm font-medium text-zinc-200">selected</span>
+        </div>
+
+        <div class="h-4 w-px bg-studio-border"></div>
+
+        <button id="openAddSelectedModalBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs sm:text-sm font-medium transition shadow-md shadow-indigo-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Add to Custom View</span>
+        </button>
+
+        <button id="clearSelectionBtn" class="text-xs text-studio-muted hover:text-white px-2 py-1.5 rounded-lg hover:bg-studio-hover transition">
+          Clear
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Modal 1: Add Images / Folder to Custom View -->
+  <div id="addToViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-md w-full p-5 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="addToViewModalTitle" class="text-base font-semibold text-white">Add to Custom View</h3>
+        <button data-close-modal="addToViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="addToViewModalDesc" class="text-xs text-studio-muted mb-4">Choose a target custom view or create a new one.</p>
+
+      <!-- Create New Custom View Inline -->
+      <div class="mb-4">
+        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Create New View</label>
+        <div class="flex gap-2">
+          <input type="text" id="newViewInlineInput" placeholder="e.g. Favorites, Moodboard..." class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+          <button id="createAndAddBtn" class="px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium shrink-0 transition">
+            Create & Add
+          </button>
+        </div>
+      </div>
+
+      <!-- Existing Views List -->
+      <div>
+        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Or Select Existing View</label>
+        <div id="modalExistingViewsList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Manage Custom View Items & Settings -->
+  <div id="manageViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col max-h-[85vh] animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-white">Manage Custom View</h3>
+        <button data-close-modal="manageViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Rename Section -->
+      <div class="mb-4">
+        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">View Name</label>
+        <div class="flex gap-2">
+          <input type="text" id="renameCustomViewInput" class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button id="saveRenameViewBtn" class="px-3.5 py-2 rounded-xl bg-studio-card border border-studio-border hover:bg-studio-hover text-xs font-medium text-white transition">
+            Rename
+          </button>
+        </div>
+      </div>
+
+      <!-- Linked Sources (Folders & Individual Images) -->
+      <div class="flex-1 overflow-y-auto min-h-0 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-medium text-studio-muted uppercase tracking-wider">Included Sources</span>
+          <span id="manageSourcesSummary" class="text-[11px] text-studio-muted">0 total images</span>
+        </div>
+        <div id="manageSourcesList" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Footer Delete Button -->
+      <div class="pt-3 border-t border-studio-border flex items-center justify-between">
+        <button id="deleteCustomViewBtn" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-medium transition">
+          Delete Custom View
+        </button>
+        <button data-close-modal="manageViewModal" class="px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Create New Custom View (From Sidebar) -->
+  <div id="createViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-semibold text-white">New Custom View</h3>
+        <button data-close-modal="createViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-studio-muted mb-3">Create a custom horizontal carousel collection.</p>
+      <input type="text" id="createViewModalInput" placeholder="Enter view name..." class="w-full bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button data-close-modal="createViewModal" class="px-3.5 py-2 rounded-xl bg-studio-card text-xs text-studio-muted hover:text-white transition">Cancel</button>
+        <button id="confirmCreateViewBtn" class="px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-studio-card border border-studio-border text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script>
+    /**
+     * Application State & Data Structures
+     */
+    const VALID_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'avif']);
+
+    const state = {
+      // Map of imageId -> { id, name, folderPath, relativePath, file, url }
+      imagesById: new Map(),
+      // Ordered array of all image objects
+      allImages: [],
+      // Map of folderPath -> { path, name, parentPath, childrenPaths: Set, directImageIds: [], recursiveImageIds: [] }
+      folders: new Map(),
+      rootFolderPath: '',
+      // Navigation mode: 'empty' | 'folder' | 'custom'
+      mode: 'empty',
+      activeFolderPath: '',
+      includeSubfolders: true,
+      // Multi-select state in folder view
+      selectedImageIds: new Set(),
+      lastSelectedIndex: -1,
+      // Custom views: Array of { id, name, folderPaths: Set, imageIds: Set }
+      customViews: [],
+      activeCustomViewId: null,
+      // Pending payload for "Add to Custom View" modal: { type: 'images' | 'folder', imageIds?: string[], folderPath?: string }
+      pendingAddPayload: null,
+      // Carousel state
+      carouselImages: [],
+      carouselIndex: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragCurrentTranslate: 0,
+      baseTranslate: 0,
+      wheelCooldown: 0
+    };
+
+    // DOM References
+    const dom = {
+      folderInput: document.getElementById('folderInput'),
+      uploadFolderBtn: document.getElementById('uploadFolderBtn'),
+      heroUploadBtn: document.getElementById('heroUploadBtn'),
+      toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      headerBreadcrumb: document.getElementById('headerBreadcrumb'),
+      folderControls: document.getElementById('folderControls'),
+      customViewControls: document.getElementById('customViewControls'),
+      recursiveToggle: document.getElementById('recursiveToggle'),
+      recursiveToggleMobile: document.getElementById('recursiveToggleMobile'),
+      selectAllBtn: document.getElementById('selectAllBtn'),
+      carouselCounterBadge: document.getElementById('carouselCounterBadge'),
+      manageCustomViewBtn: document.getElementById('manageCustomViewBtn'),
+      newCustomViewSidebarBtn: document.getElementById('newCustomViewSidebarBtn'),
+      customViewsList: document.getElementById('customViewsList'),
+      totalImagesCount: document.getElementById('totalImagesCount'),
+      folderTreeContainer: document.getElementById('folderTreeContainer'),
+      sidebarMemoryHint: document.getElementById('sidebarMemoryHint'),
+
+      emptyStateView: document.getElementById('emptyStateView'),
+      folderViewContainer: document.getElementById('folderViewContainer'),
+      customViewContainer: document.getElementById('customViewContainer'),
+
+      currentFolderTitle: document.getElementById('currentFolderTitle'),
+      currentFolderSubtitle: document.getElementById('currentFolderSubtitle'),
+      addCurrentFolderToViewBtn: document.getElementById('addCurrentFolderToViewBtn'),
+      subfoldersSection: document.getElementById('subfoldersSection'),
+      subfoldersGrid: document.getElementById('subfoldersGrid'),
+      masonryGrid: document.getElementById('masonryGrid'),
+      emptyFolderNotice: document.getElementById('emptyFolderNotice'),
+
+      selectionActionBar: document.getElementById('selectionActionBar'),
+      selectedCountBadge: document.getElementById('selectedCountBadge'),
+      openAddSelectedModalBtn: document.getElementById('openAddSelectedModalBtn'),
+      clearSelectionBtn: document.getElementById('clearSelectionBtn'),
+
+      carouselViewport: document.getElementById('carouselViewport'),
+      carouselTrack: document.getElementById('carouselTrack'),
+      carouselPrevBtn: document.getElementById('carouselPrevBtn'),
+      carouselNextBtn: document.getElementById('carouselNextBtn'),
+      carouselCaptionBar: document.getElementById('carouselCaptionBar'),
+      carouselActiveName: document.getElementById('carouselActiveName'),
+      carouselActiveFolder: document.getElementById('carouselActiveFolder'),
+      emptyCustomViewNotice: document.getElementById('emptyCustomViewNotice'),
+      backToFoldersBtn: document.getElementById('backToFoldersBtn'),
+
+      // Modals
+      addToViewModal: document.getElementById('addToViewModal'),
+      addToViewModalTitle: document.getElementById('addToViewModalTitle'),
+      addToViewModalDesc: document.getElementById('addToViewModalDesc'),
+      newViewInlineInput: document.getElementById('newViewInlineInput'),
+      createAndAddBtn: document.getElementById('createAndAddBtn'),
+      modalExistingViewsList: document.getElementById('modalExistingViewsList'),
+
+      manageViewModal: document.getElementById('manageViewModal'),
+      renameCustomViewInput: document.getElementById('renameCustomViewInput'),
+      saveRenameViewBtn: document.getElementById('saveRenameViewBtn'),
+      manageSourcesSummary: document.getElementById('manageSourcesSummary'),
+      manageSourcesList: document.getElementById('manageSourcesList'),
+      deleteCustomViewBtn: document.getElementById('deleteCustomViewBtn'),
+
+      createViewModal: document.getElementById('createViewModal'),
+      createViewModalInput: document.getElementById('createViewModalInput'),
+      confirmCreateViewBtn: document.getElementById('confirmCreateViewBtn'),
+
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    /**
+     * Utility: Show toast notification
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      dom.toastMessage.textContent = msg;
+      dom.toast.classList.remove('opacity-0', 'translate-y-2');
+      dom.toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.add('opacity-0', 'translate-y-2');
+        dom.toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    /**
+     * Utility: Check if file is a supported image
+     */
+    function isValidImageFile(file) {
+      if (!file || !file.name) return false;
+      const dotIdx = file.name.lastIndexOf('.');
+      if (dotIdx === -1) return false;
+      const ext = file.name.slice(dotIdx + 1).toLowerCase();
+      return VALID_EXTENSIONS.has(ext);
+    }
+
+    /**
+     * Cleanup previously allocated Object URLs before loading a new directory
+     */
+    function revokeAllObjectURLs() {
+      for (const img of state.imagesById.values()) {
+        if (img.url) {
+          URL.revokeObjectURL(img.url);
+        }
+      }
+      state.imagesById.clear();
+      state.allImages = [];
+      state.folders.clear();
+      state.selectedImageIds.clear();
+    }
+
+    /**
+     * Parse uploaded FileList into Folder Tree & Image Registry
+     */
+    function processUploadedFiles(fileList) {
+      const files = Array.from(fileList).filter(isValidImageFile);
+      if (files.length === 0) {
+        showToast('No supported image files found in that folder.');
+        return;
+      }
+
+      revokeAllObjectURLs();
+
+      // Natural sort by relative path for clean ordering
+      files.sort((a, b) => {
+        const pa = a.webkitRelativePath || a.name;
+        const pb = b.webkitRelativePath || b.name;
+        return pa.localeCompare(pb, undefined, { numeric: true, sensitivity: 'base' });
+      });
+
+      const ensureFolderNode = (folderPath) => {
+        if (state.folders.has(folderPath)) return state.folders.get(folderPath);
+        const parts = folderPath.split('/');
+        const name = parts[parts.length - 1];
+        const parentPath = parts.length > 1 ? parts.slice(0, -1).join('/') : null;
+        const node = {
+          path: folderPath,
+          name,
+          parentPath,
+          childrenPaths: new Set(),
+          directImageIds: [],
+          recursiveImageIds: []
+        };
+        state.folders.set(folderPath, node);
+        if (parentPath) {
+          const parentNode = ensureFolderNode(parentPath);
+          parentNode.childrenPaths.add(folderPath);
+        }
+        return node;
+      };
+
+      files.forEach((file, index) => {
+        const relPath = file.webkitRelativePath || `Root/${file.name}`;
+        const parts = relPath.split('/');
+        const folderPath = parts.length > 1 ? parts.slice(0, -1).join('/') : 'Root';
+
+        if (!state.rootFolderPath) {
+          state.rootFolderPath = parts[0];
+        }
+
+        const imgId = `img_${index}_${Date.now()}`;
+        const url = URL.createObjectURL(file);
+        const imgObj = {
+          id: imgId,
+          name: file.name,
+          folderPath,
+          relativePath: relPath,
+          file,
+          url
+        };
+
+        state.imagesById.set(imgId, imgObj);
+        state.allImages.push(imgObj);
+
+        // Register in folder and propagate recursive image IDs up the tree
+        const leafFolder = ensureFolderNode(folderPath);
+        leafFolder.directImageIds.push(imgId);
+
+        let walkPath = folderPath;
+        while (walkPath) {
+          const fNode = ensureFolderNode(walkPath);
+          fNode.recursiveImageIds.push(imgId);
+          walkPath = fNode.parentPath;
+        }
+      });
+
+      // Reset any custom views' stale references to old folder paths/images if a brand new root was uploaded
+      state.customViews.forEach(cv => {
+        cv.folderPaths.clear();
+        cv.imageIds.clear();
+      });
+
+      dom.totalImagesCount.textContent = `${state.allImages.length} imgs`;
+      dom.sidebarMemoryHint.textContent = `${state.folders.size} folders`;
+
+      // Create a default starter custom view if none exists yet
+      if (state.customViews.length === 0) {
+        createCustomView('Favorites');
+      }
+
+      renderSidebar();
+      openFolderView(state.rootFolderPath);
+      showToast(`Loaded ${state.allImages.length} images across ${state.folders.size} folders`);
+    }
+
+    /**
+     * Custom View Helpers
+     */
+    function createCustomView(name) {
+      const cleanName = (name || '').trim() || `Custom View ${state.customViews.length + 1}`;
+      const view = {
+        id: `cv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        folderPaths: new Set(),
+        imageIds: new Set()
+      };
+      state.customViews.push(view);
+      renderCustomViewsSidebar();
+      return view;
+    }
+
+    /**
+     * Resolve all deduplicated image objects belonging to a Custom View
+     * (Includes all images in linked folders + subfolders, plus individually added images)
+     */
+    function resolveCustomViewImages(customView) {
+      if (!customView) return [];
+      const seenIds = new Set();
+      const resolved = [];
+
+      // 1. Add images from linked folders (which automatically include all subfolders)
+      for (const fPath of customView.folderPaths) {
+        const folderNode = state.folders.get(fPath);
+        if (!folderNode) continue;
+        for (const imgId of folderNode.recursiveImageIds) {
+          if (!seenIds.has(imgId) && state.imagesById.has(imgId)) {
+            seenIds.add(imgId);
+            resolved.push(state.imagesById.get(imgId));
+          }
+        }
+      }
+
+      // 2. Add individually selected images
+      for (const imgId of customView.imageIds) {
+        if (!seenIds.has(imgId) && state.imagesById.has(imgId)) {
+          seenIds.add(imgId);
+          resolved.push(state.imagesById.get(imgId));
+        }
+      }
+
+      return resolved;
+    }
+
+    /**
+     * Render Sidebar (Custom Views + Recursive Folder Tree)
+     */
+    function renderSidebar() {
+      renderCustomViewsSidebar();
+      renderFolderTree();
+    }
+
+    function renderCustomViewsSidebar() {
+      dom.customViewsList.innerHTML = '';
+      if (state.customViews.length === 0) {
+        dom.customViewsList.innerHTML = `
+          <div class="px-2 py-2 text-xs text-studio-muted">No custom views yet</div>
+        `;
+        return;
+      }
+
+      state.customViews.forEach(cv => {
+        const isActive = state.mode === 'custom' && state.activeCustomViewId === cv.id;
+        const count = resolveCustomViewImages(cv).length;
+
+        const btn = document.createElement('button');
+        btn.className = `w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition ${
+          isActive
+            ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+            : 'text-zinc-300 hover:bg-studio-hover border border-transparent'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-studio-muted'}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-.98.626-1.813 1.5-2.122" />
+            </svg>
+            <span class="truncate">${escapeHtml(cv.name)}</span>
+          </div>
+          <span class="text-[11px] px-1.5 py-0.5 rounded bg-studio-bg text-studio-muted shrink-0">${count}</span>
+        `;
+        btn.addEventListener('click', () => {
+          openCustomView(cv.id);
+          closeMobileSidebar();
+        });
+        dom.customViewsList.appendChild(btn);
+      });
+    }
+
+    function renderFolderTree() {
+      dom.folderTreeContainer.innerHTML = '';
+      if (!state.rootFolderPath || !state.folders.has(state.rootFolderPath)) {
+        return;
+      }
+
+      const buildBranch = (folderPath, depth = 0) => {
+        const node = state.folders.get(folderPath);
+        if (!node) return;
+
+        const isActive = state.mode === 'folder' && state.activeFolderPath === folderPath;
+        const row = document.createElement('div');
+        row.className = `group flex items-center justify-between gap-1 pr-1.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${
+          isActive
+            ? 'bg-studio-hover text-white font-medium'
+            : 'text-zinc-300 hover:bg-studio-hover/60'
+        }`;
+        row.style.paddingLeft = `${8 + depth * 14}px`;
+
+        const leftPart = document.createElement('div');
+        leftPart.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+        leftPart.innerHTML = `
+          <svg class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-indigo-400' : 'text-amber-400/80'}" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+          </svg>
+          <span class="truncate" title="${escapeHtml(node.name)}">${escapeHtml(node.name)}</span>
+          <span class="text-[10px] text-studio-muted shrink-0">(${node.recursiveImageIds.length})</span>
+        `;
+        leftPart.addEventListener('click', () => {
+          openFolderView(folderPath);
+          closeMobileSidebar();
+        });
+
+        const addBtn = document.createElement('button');
+        addBtn.title = 'Add folder & subfolders to Custom View';
+        addBtn.className = 'opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded hover:bg-indigo-500/20 text-studio-muted hover:text-indigo-300 transition shrink-0';
+        addBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        `;
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openAddToViewModal({ type: 'folder', folderPath });
+        });
+
+        row.appendChild(leftPart);
+        row.appendChild(addBtn);
+        dom.folderTreeContainer.appendChild(row);
+
+        const sortedChildren = Array.from(node.childrenPaths).sort((a, b) =>
+          a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+        );
+        sortedChildren.forEach(childPath => buildBranch(childPath, depth + 1));
+      };
+
+      buildBranch(state.rootFolderPath, 0);
+    }
+
+    /**
+     * Switch Views: Folder View
+     */
+    function openFolderView(folderPath) {
+      const node = state.folders.get(folderPath);
+      if (!node) return;
+
+      state.mode = 'folder';
+      state.activeFolderPath = folderPath;
+      clearSelection();
+
+      dom.emptyStateView.classList.add('hidden');
+      dom.customViewContainer.classList.add('hidden');
+      dom.folderViewContainer.classList.remove('hidden');
+
+      dom.folderControls.classList.remove('hidden');
+      dom.folderControls.classList.add('flex');
+      dom.customViewControls.classList.add('hidden');
+      dom.customViewControls.classList.remove('flex');
+
+      renderSidebar();
+      renderFolderContents();
+    }
+
+    function renderFolderContents() {
+      const node = state.folders.get(state.activeFolderPath);
+      if (!node) return;
+
+      // Update Header Breadcrumb
+      const parts = node.path.split('/');
+      dom.headerBreadcrumb.innerHTML = parts
+        .map((part, idx) => {
+          const pathUpToHere = parts.slice(0, idx + 1).join('/');
+          const isLast = idx === parts.length - 1;
+          return `
+            <button data-crumb-path="${escapeHtml(pathUpToHere)}" class="truncate hover:text-white transition ${
+              isLast ? 'text-white font-medium' : 'text-studio-muted'
+            }">${escapeHtml(part)}</button>
+            ${!isLast ? '<span class="text-studio-border">/</span>' : ''}
+          `;
+        })
+        .join('');
+
+      dom.headerBreadcrumb.querySelectorAll('button[data-crumb-path]').forEach(btn => {
+        btn.addEventListener('click', () => openFolderView(btn.dataset.crumbPath));
+      });
+
+      const imageIds = state.includeSubfolders ? node.recursiveImageIds : node.directImageIds;
+      dom.currentFolderTitle.textContent = node.name;
+      dom.currentFolderSubtitle.textContent = `${imageIds.length} image${imageIds.length === 1 ? '' : 's'} ${
+        state.includeSubfolders ? '(including subfolders)' : '(direct files only)'
+      }`;
+
+      // Render Subfolders Grid
+      const childPaths = Array.from(node.childrenPaths).sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+      );
+
+      if (childPaths.length > 0) {
+        dom.subfoldersSection.classList.remove('hidden');
+        dom.subfoldersGrid.innerHTML = '';
+        childPaths.forEach(cPath => {
+          const cNode = state.folders.get(cPath);
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-studio-panel border border-studio-border hover:border-zinc-600 transition group cursor-pointer';
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-zinc-200 truncate group-hover:text-white">${escapeHtml(cNode.name)}</div>
+                <div class="text-[11px] text-studio-muted">${cNode.recursiveImageIds.length} images</div>
+              </div>
+            </div>
+            <button title="Add folder to Custom View" class="sub-add-btn p-1.5 rounded-lg bg-studio-card hover:bg-indigo-500/20 text-studio-muted hover:text-indigo-300 border border-studio-border transition shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </button>
+          `;
+          card.addEventListener('click', () => openFolderView(cPath));
+          card.querySelector('.sub-add-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openAddToViewModal({ type: 'folder', folderPath: cPath });
+          });
+          dom.subfoldersGrid.appendChild(card);
+        });
+      } else {
+        dom.subfoldersSection.classList.add('hidden');
+      }
+
+      // Render True-Aspect-Ratio Masonry Grid
+      dom.masonryGrid.innerHTML = '';
+      if (imageIds.length === 0) {
+        dom.emptyFolderNotice.classList.remove('hidden');
+        return;
+      }
+      dom.emptyFolderNotice.classList.add('hidden');
+
+      const fragment = document.createDocumentFragment();
+      imageIds.forEach((imgId, idx) => {
+        const imgObj = state.imagesById.get(imgId);
+        if (!imgObj) return;
+
+        const isSelected = state.selectedImageIds.has(imgId);
+        const item = document.createElement('div');
+        item.className = `masonry-item group ${isSelected ? 'selected' : ''}`;
+        item.dataset.imgId = imgId;
+        item.dataset.index = idx;
+
+        item.innerHTML = `
+          <img src="${imgObj.url}" alt="${escapeHtml(imgObj.name)}" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
+
+          <!-- Top-left Selection Checkbox -->
+          <button type="button" title="Select image" class="select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${
+            isSelected
+              ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
+              : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
+          }">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </button>
+
+          <!-- Top-right Quick Add Single Image Button -->
+          <button type="button" title="Add image to Custom View" class="quick-add-btn absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-black/65 hover:bg-indigo-600 border border-white/20 text-[11px] font-medium text-white opacity-0 group-hover:opacity-100 transition flex items-center gap-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>Add</span>
+          </button>
+
+          <!-- Bottom Filename Caption -->
+          <div class="absolute bottom-2 left-2.5 right-2.5 text-[11px] text-zinc-200 truncate opacity-0 group-hover:opacity-100 transition pointer-events-none">
+            ${escapeHtml(imgObj.name)}
+          </div>
+        `;
+
+        // Toggle selection on checkbox or image click (supports Shift+Click range select)
+        const toggleSelect = (e) => {
+          e.stopPropagation();
+          handleImageSelection(imgId, idx, imageIds, e.shiftKey);
+        };
+
+        item.querySelector('.select-toggle-btn').addEventListener('click', toggleSelect);
+        item.addEventListener('click', (e) => {
+          handleImageSelection(imgId, idx, imageIds, e.shiftKey);
+        });
+
+        item.querySelector('.quick-add-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openAddToViewModal({ type: 'images', imageIds: [imgId] });
+        });
+
+        fragment.appendChild(item);
+      });
+
+      dom.masonryGrid.appendChild(fragment);
+    }
+
+    /**
+     * Multi-select logic in Folder View
+     */
+    function handleImageSelection(imgId, index, currentListIds, isShift) {
+      if (isShift && state.lastSelectedIndex !== -1 && state.lastSelectedIndex < currentListIds.length) {
+        const start = Math.min(state.lastSelectedIndex, index);
+        const end = Math.max(state.lastSelectedIndex, index);
+        for (let i = start; i <= end; i++) {
+          state.selectedImageIds.add(currentListIds[i]);
+        }
+      } else {
+        if (state.selectedImageIds.has(imgId)) {
+          state.selectedImageIds.delete(imgId);
+        } else {
+          state.selectedImageIds.add(imgId);
+        }
+        state.lastSelectedIndex = index;
+      }
+
+      updateSelectionUI();
+    }
+
+    function updateSelectionUI() {
+      const count = state.selectedImageIds.size;
+      if (count > 0) {
+        dom.selectionActionBar.classList.remove('hidden');
+        dom.selectedCountBadge.textContent = count;
+      } else {
+        dom.selectionActionBar.classList.add('hidden');
+      }
+
+      // Sync DOM classes without full masonry re-render for instant responsiveness
+      dom.masonryGrid.querySelectorAll('.masonry-item').forEach(el => {
+        const id = el.dataset.imgId;
+        const selected = state.selectedImageIds.has(id);
+        el.classList.toggle('selected', selected);
+        const btn = el.querySelector('.select-toggle-btn');
+        if (btn) {
+          btn.className = `select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${
+            selected
+              ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
+              : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
+          }`;
+        }
+      });
+    }
+
+    function clearSelection() {
+      state.selectedImageIds.clear();
+      state.lastSelectedIndex = -1;
+      updateSelectionUI();
+    }
+
+    /**
+     * Switch Views: Custom View (Horizontal Carousel Browser)
+     */
+    function openCustomView(viewId, preserveIndex = false) {
+      const cv = state.customViews.find(v => v.id === viewId);
+      if (!cv) return;
+
+      state.mode = 'custom';
+      state.activeCustomViewId = viewId;
+      clearSelection();
+
+      dom.emptyStateView.classList.add('hidden');
+      dom.folderViewContainer.classList.add('hidden');
+      dom.customViewContainer.classList.remove('hidden');
+
+      dom.folderControls.classList.add('hidden');
+      dom.folderControls.classList.remove('flex');
+      dom.customViewControls.classList.remove('hidden');
+      dom.customViewControls.classList.add('flex');
+
+      dom.headerBreadcrumb.innerHTML = `
+        <span class="text-indigo-400 font-medium">Custom View</span>
+        <span class="text-studio-border">/</span>
+        <span class="text-white font-medium truncate">${escapeHtml(cv.name)}</span>
+      `;
+
+      renderSidebar();
+
+      state.carouselImages = resolveCustomViewImages(cv);
+      if (!preserveIndex || state.carouselIndex >= state.carouselImages.length) {
+        state.carouselIndex = 0;
+      }
+
+      renderCarousel();
+    }
+
+    /**
+     * Build & Position the Full-Viewport Horizontal Carousel
+     */
+    function renderCarousel() {
+      const images = state.carouselImages;
+      dom.carouselTrack.innerHTML = '';
+
+      if (images.length === 0) {
+        dom.emptyCustomViewNotice.classList.remove('hidden');
+        dom.carouselCounterBadge.textContent = '0 / 0';
+        dom.carouselPrevBtn.classList.add('hidden');
+        dom.carouselNextBtn.classList.add('hidden');
+        dom.carouselCaptionBar.classList.add('hidden');
+        return;
+      }
+
+      dom.emptyCustomViewNotice.classList.add('hidden');
+      dom.carouselPrevBtn.classList.remove('hidden');
+      dom.carouselNextBtn.classList.remove('hidden');
+      dom.carouselCaptionBar.classList.remove('hidden');
+
+      const fragment = document.createDocumentFragment();
+      images.forEach((imgObj, idx) => {
+        const slide = document.createElement('div');
+        slide.className = 'carousel-slide';
+        slide.dataset.index = idx;
+
+        const card = document.createElement('div');
+        card.className = `carousel-card ${idx === state.carouselIndex ? 'active' : ''}`;
+
+        const img = document.createElement('img');
+        img.src = imgObj.url;
+        img.alt = imgObj.name;
+        img.draggable = false;
+
+        // Recenter once image intrinsic dimensions load so width calculations are exact
+        img.addEventListener('load', () => {
+          if (state.mode === 'custom') {
+            centerCarouselOnIndex(state.carouselIndex, false);
+          }
+        });
+
+        card.appendChild(img);
+        slide.appendChild(card);
+
+        slide.addEventListener('click', () => {
+          if (!state.isDragging && idx !== state.carouselIndex) {
+            goToCarouselSlide(idx);
+          }
+        });
+
+        fragment.appendChild(slide);
+      });
+
+      dom.carouselTrack.appendChild(fragment);
+
+      // Initial centering after layout frame
+      requestAnimationFrame(() => {
+        centerCarouselOnIndex(state.carouselIndex, false);
+      });
+    }
+
+    function goToCarouselSlide(index) {
+      const total = state.carouselImages.length;
+      if (total === 0) return;
+
+      // Clamp index
+      const targetIndex = Math.max(0, Math.min(total - 1, index));
+      state.carouselIndex = targetIndex;
+
+      // Update active styling on cards
+      const slides = dom.carouselTrack.children;
+      for (let i = 0; i < slides.length; i++) {
+        const card = slides[i].querySelector('.carousel-card');
+        if (card) {
+          card.classList.toggle('active', i === targetIndex);
+        }
+      }
+
+      centerCarouselOnIndex(targetIndex, true);
+    }
+
+    function centerCarouselOnIndex(index, animate = true) {
+      const slides = dom.carouselTrack.children;
+      if (!slides || slides.length === 0 || !slides[index]) return;
+
+      if (animate) {
+        dom.carouselTrack.classList.remove('dragging');
+      } else {
+        dom.carouselTrack.classList.add('dragging');
+      }
+
+      const viewportWidth = dom.carouselViewport.clientWidth;
+      const activeSlide = slides[index];
+      const slideCenter = activeSlide.offsetLeft + activeSlide.offsetWidth / 2;
+      const translateX = viewportWidth / 2 - slideCenter;
+
+      state.baseTranslate = translateX;
+      dom.carouselTrack.style.transform = `translate3d(${translateX}px, 0, 0)`;
+
+      if (!animate) {
+        // Force reflow then restore transitions
+        void dom.carouselTrack.offsetWidth;
+        dom.carouselTrack.classList.remove('dragging');
+      }
+
+      // Update HUD metadata
+      const currentImg = state.carouselImages[index];
+      dom.carouselCounterBadge.textContent = `${index + 1} / ${state.carouselImages.length}`;
+      if (currentImg) {
+        dom.carouselActiveName.textContent = currentImg.name;
+        const folderShort = currentImg.folderPath.split('/').pop() || currentImg.folderPath;
+        dom.carouselActiveFolder.textContent = folderShort;
+      }
+
+      dom.carouselPrevBtn.disabled = index === 0;
+      dom.carouselPrevBtn.style.opacity = index === 0 ? '0.25' : '';
+      dom.carouselNextBtn.disabled = index === state.carouselImages.length - 1;
+      dom.carouselNextBtn.style.opacity = index === state.carouselImages.length - 1 ? '0.25' : '';
+    }
+
+    /**
+     * Carousel Pointer / Touch Drag & Mouse Wheel Support
+     */
+    function setupCarouselInteractions() {
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let pointerDown = false;
+
+      const onPointerDown = (e) => {
+        if (state.mode !== 'custom' || state.carouselImages.length === 0) return;
+        if (e.target.closest('button')) return;
+        pointerDown = true;
+        state.isDragging = false;
+        startX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        startY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        deltaX = 0;
+        dom.carouselTrack.classList.add('dragging');
+      };
+
+      const onPointerMove = (e) => {
+        if (!pointerDown) return;
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        deltaX = clientX - startX;
+        const deltaY = clientY - startY;
+
+        if (Math.abs(deltaX) > 6 && Math.abs(deltaX) > Math.abs(deltaY)) {
+          state.isDragging = true;
+          dom.carouselTrack.style.transform = `translate3d(${state.baseTranslate + deltaX}px, 0, 0)`;
+        }
+      };
+
+      const onPointerUp = () => {
+        if (!pointerDown) return;
+        pointerDown = false;
+        dom.carouselTrack.classList.remove('dragging');
+
+        if (state.isDragging) {
+          const threshold = 48;
+          if (deltaX < -threshold && state.carouselIndex < state.carouselImages.length - 1) {
+            goToCarouselSlide(state.carouselIndex + 1);
+          } else if (deltaX > threshold && state.carouselIndex > 0) {
+            goToCarouselSlide(state.carouselIndex - 1);
+          } else {
+            centerCarouselOnIndex(state.carouselIndex, true);
+          }
+          // Reset dragging flag slightly after click event phase
+          setTimeout(() => { state.isDragging = false; }, 30);
+        }
+      };
+
+      dom.carouselViewport.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      dom.carouselViewport.addEventListener('touchstart', onPointerDown, { passive: true });
+      dom.carouselViewport.addEventListener('touchmove', onPointerMove, { passive: true });
+      dom.carouselViewport.addEventListener('touchend', onPointerUp);
+
+      // Horizontal & vertical wheel navigation in carousel
+      dom.carouselViewport.addEventListener('wheel', (e) => {
+        if (state.mode !== 'custom' || state.carouselImages.length === 0) return;
+        e.preventDefault();
+
+        const now = Date.now();
+        if (now - state.wheelCooldown < 160) return;
+
+        const dominantDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(dominantDelta) > 12) {
+          state.wheelCooldown = now;
+          if (dominantDelta > 0) {
+            goToCarouselSlide(state.carouselIndex + 1);
+          } else {
+            goToCarouselSlide(state.carouselIndex - 1);
+          }
+        }
+      }, { passive: false });
+
+      dom.carouselPrevBtn.addEventListener('click', () => goToCarouselSlide(state.carouselIndex - 1));
+      dom.carouselNextBtn.addEventListener('click', () => goToCarouselSlide(state.carouselIndex + 1));
+
+      window.addEventListener('resize', () => {
+        if (state.mode === 'custom' && state.carouselImages.length > 0) {
+          centerCarouselOnIndex(state.carouselIndex, false);
+        }
+      });
+    }
+
+    /**
+     * Modal: Add Images or Folder to a Custom View
+     */
+    function openAddToViewModal(payload) {
+      state.pendingAddPayload = payload;
+      dom.newViewInlineInput.value = '';
+
+      if (payload.type === 'folder') {
+        const node = state.folders.get(payload.folderPath);
+        dom.addToViewModalTitle.textContent = `Add Folder "${node ? node.name : 'Folder'}"`;
+        dom.addToViewModalDesc.textContent = `Includes all ${node ? node.recursiveImageIds.length : 0} images inside this folder and its subfolders.`;
+      } else {
+        const count = payload.imageIds.length;
+        dom.addToViewModalTitle.textContent = `Add ${count} Image${count === 1 ? '' : 's'}`;
+        dom.addToViewModalDesc.textContent = 'Select a custom view below or create a new one.';
+      }
+
+      renderModalExistingViewsList();
+      dom.addToViewModal.classList.remove('hidden');
+      dom.newViewInlineInput.focus();
+    }
+
+    function renderModalExistingViewsList() {
+      dom.modalExistingViewsList.innerHTML = '';
+      if (state.customViews.length === 0) {
+        dom.modalExistingViewsList.innerHTML = `
+          <div class="text-xs text-studio-muted py-3 text-center border border-dashed border-studio-border rounded-xl">
+            No custom views created yet. Use the field above to create one.
+          </div>
+        `;
+        return;
+      }
+
+      state.customViews.forEach(cv => {
+        const count = resolveCustomViewImages(cv).length;
+        const btn = document.createElement('button');
+        btn.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-studio-bg hover:bg-studio-hover border border-studio-border hover:border-indigo-500/50 text-left transition';
+        btn.innerHTML = `
+          <span class="text-sm font-medium text-zinc-200 truncate">${escapeHtml(cv.name)}</span>
+          <span class="text-xs text-studio-muted">${count} images</span>
+        `;
+        btn.addEventListener('click', () => {
+          applyPendingAddToCustomView(cv);
+        });
+        dom.modalExistingViewsList.appendChild(btn);
+      });
+    }
+
+    function applyPendingAddToCustomView(customView) {
+      const payload = state.pendingAddPayload;
+      if (!payload || !customView) return;
+
+      if (payload.type === 'folder') {
+        customView.folderPaths.add(payload.folderPath);
+        const fNode = state.folders.get(payload.folderPath);
+        showToast(`Added folder "${fNode ? fNode.name : ''}" to "${customView.name}"`);
+      } else if (payload.type === 'images') {
+        payload.imageIds.forEach(id => customView.imageIds.add(id));
+        showToast(`Added ${payload.imageIds.length} image${payload.imageIds.length === 1 ? '' : 's'} to "${customView.name}"`);
+        clearSelection();
+      }
+
+      closeModal('addToViewModal');
+      renderCustomViewsSidebar();
+      if (state.mode === 'custom' && state.activeCustomViewId === customView.id) {
+        openCustomView(customView.id, true);
+      }
+    }
+
+    /**
+     * Modal: Manage Custom View Items (Folders & Single Images)
+     */
+    function openManageViewModal() {
+      const cv = state.customViews.find(v => v.id === state.activeCustomViewId);
+      if (!cv) return;
+
+      dom.renameCustomViewInput.value = cv.name;
+      renderManageSourcesList(cv);
+      dom.manageViewModal.classList.remove('hidden');
+    }
+
+    function renderManageSourcesList(cv) {
+      const totalImgs = resolveCustomViewImages(cv).length;
+      dom.manageSourcesSummary.textContent = `${totalImgs} unique image${totalImgs === 1 ? '' : 's'}`;
+      dom.manageSourcesList.innerHTML = '';
+
+      if (cv.folderPaths.size === 0 && cv.imageIds.size === 0) {
+        dom.manageSourcesList.innerHTML = `
+          <div class="text-xs text-studio-muted py-6 text-center border border-dashed border-studio-border rounded-xl">
+            No folders or individual images added to this view yet.
+          </div>
+        `;
+        return;
+      }
+
+      // 1. Linked Folders
+      cv.folderPaths.forEach(fPath => {
+        const fNode = state.folders.get(fPath);
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-studio-bg border border-studio-border';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold uppercase shrink-0">Folder + Sub</span>
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-white truncate">${escapeHtml(fNode ? fNode.name : fPath)}</div>
+              <div class="text-[11px] text-studio-muted truncate">${escapeHtml(fPath)} (${fNode ? fNode.recursiveImageIds.length : 0} imgs)</div>
+            </div>
+          </div>
+          <button class="remove-source-btn p-1.5 rounded-lg text-studio-muted hover:text-red-400 hover:bg-red-500/10 transition shrink-0" title="Remove folder from view">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        `;
+        row.querySelector('.remove-source-btn').addEventListener('click', () => {
+          cv.folderPaths.delete(fPath);
+          renderManageSourcesList(cv);
+          openCustomView(cv.id, true);
+        });
+        dom.manageSourcesList.appendChild(row);
+      });
+
+      // 2. Individually Added Images
+      cv.imageIds.forEach(imgId => {
+        const imgObj = state.imagesById.get(imgId);
+        if (!imgObj) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-studio-bg border border-studio-border';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${imgObj.url}" class="w-9 h-9 rounded-lg object-cover shrink-0 bg-studio-card" alt="" />
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-zinc-200 truncate">${escapeHtml(imgObj.name)}</div>
+              <div class="text-[11px] text-studio-muted truncate">${escapeHtml(imgObj.folderPath)}</div>
+            </div>
+          </div>
+          <button class="remove-source-btn p-1.5 rounded-lg text-studio-muted hover:text-red-400 hover:bg-red-500/10 transition shrink-0" title="Remove image from view">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        `;
+        row.querySelector('.remove-source-btn').addEventListener('click', () => {
+          cv.imageIds.delete(imgId);
+          renderManageSourcesList(cv);
+          openCustomView(cv.id, true);
+        });
+        dom.manageSourcesList.appendChild(row);
+      });
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Sidebar Mobile Toggle Helpers
+     */
+    function toggleSidebar() {
+      const isMobile = window.innerWidth < 768;
+      if (isMobile) {
+        const isClosed = dom.sidebar.classList.contains('-translate-x-full');
+        if (isClosed) {
+          dom.sidebar.classList.remove('-translate-x-full');
+          dom.sidebarBackdrop.classList.remove('hidden');
+        } else {
+          closeMobileSidebar();
+        }
+      } else {
+        dom.sidebar.classList.toggle('hidden');
+        if (state.mode === 'custom' && state.carouselImages.length > 0) {
+          requestAnimationFrame(() => centerCarouselOnIndex(state.carouselIndex, false));
+        }
+      }
+    }
+
+    function closeMobileSidebar() {
+      dom.sidebar.classList.add('-translate-x-full');
+      dom.sidebarBackdrop.classList.add('hidden');
+    }
+
+    /**
+     * Wire Up Event Listeners
+     */
+    function init() {
+      // Folder Picker Triggers
+      dom.uploadFolderBtn.addEventListener('click', () => dom.folderInput.click());
+      dom.heroUploadBtn.addEventListener('click', () => dom.folderInput.click());
+      dom.folderInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          processUploadedFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      // Sidebar Toggles
+      dom.toggleSidebarBtn.addEventListener('click', toggleSidebar);
+      dom.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+      // Recursive Subfolder Toggle Sync (Desktop + Mobile)
+      const syncRecursive = (checked) => {
+        state.includeSubfolders = checked;
+        dom.recursiveToggle.checked = checked;
+        dom.recursiveToggleMobile.checked = checked;
+        clearSelection();
+        renderFolderContents();
+      };
+      dom.recursiveToggle.addEventListener('change', (e) => syncRecursive(e.target.checked));
+      dom.recursiveToggleMobile.addEventListener('change', (e) => syncRecursive(e.target.checked));
+
+      // Select All & Clear Selection
+      dom.selectAllBtn.addEventListener('click', () => {
+        const node = state.folders.get(state.activeFolderPath);
+        if (!node) return;
+        const ids = state.includeSubfolders ? node.recursiveImageIds : node.directImageIds;
+        if (state.selectedImageIds.size === ids.length) {
+          clearSelection();
+        } else {
+          ids.forEach(id => state.selectedImageIds.add(id));
+          updateSelectionUI();
+        }
+      });
+
+      dom.clearSelectionBtn.addEventListener('click', clearSelection);
+
+      // Add Selected Images or Current Folder to Custom View
+      dom.openAddSelectedModalBtn.addEventListener('click', () => {
+        if (state.selectedImageIds.size === 0) return;
+        openAddToViewModal({
+          type: 'images',
+          imageIds: Array.from(state.selectedImageIds)
+        });
+      });
+
+      dom.addCurrentFolderToViewBtn.addEventListener('click', () => {
+        if (!state.activeFolderPath) return;
+        openAddToViewModal({
+          type: 'folder',
+          folderPath: state.activeFolderPath
+        });
+      });
+
+      // Inline Create & Add inside Add-to-View Modal
+      dom.createAndAddBtn.addEventListener('click', () => {
+        const name = dom.newViewInlineInput.value.trim();
+        const cv = createCustomView(name);
+        applyPendingAddToCustomView(cv);
+      });
+      dom.newViewInlineInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') dom.createAndAddBtn.click();
+      });
+
+      // Sidebar Create Custom View Modal
+      dom.newCustomViewSidebarBtn.addEventListener('click', () => {
+        dom.createViewModalInput.value = '';
+        dom.createViewModal.classList.remove('hidden');
+        dom.createViewModalInput.focus();
+      });
+      dom.confirmCreateViewBtn.addEventListener('click', () => {
+        const cv = createCustomView(dom.createViewModalInput.value);
+        closeModal('createViewModal');
+        openCustomView(cv.id);
+        closeMobileSidebar();
+      });
+      dom.createViewModalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') dom.confirmCreateViewBtn.click();
+      });
+
+      // Manage Custom View Modal Actions
+      dom.manageCustomViewBtn.addEventListener('click', openManageViewModal);
+      dom.saveRenameViewBtn.addEventListener('click', () => {
+        const cv = state.customViews.find(v => v.id === state.activeCustomViewId);
+        const newName = dom.renameCustomViewInput.value.trim();
+        if (cv && newName) {
+          cv.name = newName;
+          renderCustomViewsSidebar();
+          openCustomView(cv.id, true);
+          showToast('Renamed custom view');
+        }
+      });
+
+      dom.deleteCustomViewBtn.addEventListener('click', () => {
+        const idx = state.customViews.findIndex(v => v.id === state.activeCustomViewId);
+        if (idx !== -1) {
+          const removed = state.customViews.splice(idx, 1)[0];
+          closeModal('manageViewModal');
+          renderCustomViewsSidebar();
+          showToast(`Deleted "${removed.name}"`);
+          if (state.rootFolderPath) {
+            openFolderView(state.rootFolderPath);
+          } else {
+            state.mode = 'empty';
+            dom.customViewContainer.classList.add('hidden');
+            dom.emptyStateView.classList.remove('hidden');
+          }
+        }
+      });
+
+      dom.backToFoldersBtn.addEventListener('click', () => {
+        if (state.rootFolderPath) {
+          openFolderView(state.activeFolderPath || state.rootFolderPath);
+        } else {
+          dom.folderInput.click();
+        }
+      });
+
+      // Modal Close Buttons & Backdrop Click
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      [dom.addToViewModal, dom.manageViewModal, dom.createViewModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+      });
+
+      // Keyboard Shortcuts (Arrow keys for Carousel, Escape to close modals/selection)
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+
+        if (e.key === 'Escape') {
+          closeModal('addToViewModal');
+          closeModal('manageViewModal');
+          closeModal('createViewModal');
+          if (state.selectedImageIds.size > 0) clearSelection();
+          return;
+        }
+
+        if (state.mode === 'custom' && state.carouselImages.length > 0) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToCarouselSlide(state.carouselIndex - 1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goToCarouselSlide(state.carouselIndex + 1);
+          }
+        }
+      });
+
+      setupCarouselInteractions();
+      renderCustomViewsSidebar();
+    }
+
+    init();
+  </script>
+</body>
+</html>
