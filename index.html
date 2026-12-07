@@ -54,43 +54,49 @@
       background: #3f3f50;
     }
 
-    /* True-aspect-ratio Masonry Layout */
-    .masonry-grid {
-      column-count: 1;
-      column-gap: 14px;
+    /* Justified Left-to-Right Row Layout */
+    .justified-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-    @media (min-width: 540px) { .masonry-grid { column-count: 2; } }
-    @media (min-width: 900px) { .masonry-grid { column-count: 3; } }
-    @media (min-width: 1280px) { .masonry-grid { column-count: 4; } }
-    @media (min-width: 1640px) { .masonry-grid { column-count: 5; } }
-    @media (min-width: 2100px) { .masonry-grid { column-count: 6; } }
+    /* Prevent the final incomplete row from stretching into giant images */
+    .justified-grid::after {
+      content: '';
+      flex-grow: 999999999;
+    }
 
-    .masonry-item {
-      break-inside: avoid;
-      margin-bottom: 14px;
+    .justified-item {
       position: relative;
       border-radius: 10px;
       overflow: hidden;
       background: #14141a;
       border: 1px solid #23232e;
+      height: 220px;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .masonry-item:hover {
+    @media (max-width: 640px) {
+      .justified-item {
+        height: 155px;
+      }
+    }
+    .justified-item:hover {
       border-color: #3f3f52;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
     }
-    .masonry-item.selected {
+    .justified-item.selected {
       border-color: #6366f1;
       box-shadow: 0 0 0 2px #6366f1, 0 12px 28px -6px rgba(99, 102, 241, 0.35);
     }
-    .masonry-item img {
+    .justified-item img {
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       display: block;
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .masonry-item:hover img {
-      transform: scale(1.015);
+    .justified-item:hover img {
+      transform: scale(1.02);
     }
 
     /* Horizontal Carousel Styling */
@@ -318,7 +324,7 @@
           </div>
           <h1 class="text-xl font-semibold text-white mb-2">Open a Local Image Folder</h1>
           <p class="text-sm text-studio-muted mb-6 leading-relaxed">
-            Select any folder on your device. All images across subfolders will be indexed instantly in your browser, ready for masonry browsing and full-screen carousels.
+            Select any folder on your device. All images across subfolders will be indexed instantly in your browser, ready for justified gallery browsing and full-screen carousels.
           </p>
           <button id="heroUploadBtn" class="w-full py-3 px-4 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white font-medium text-sm shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -332,7 +338,7 @@
         </div>
       </div>
 
-      <!-- Folder View (Masonry Gallery + Subfolders) -->
+      <!-- Folder View (Justified Gallery + Subfolders) -->
       <div id="folderViewContainer" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 pb-28">
         <!-- Folder Header Info & Mobile Subfolder Toggle -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -362,8 +368,8 @@
           </div>
         </div>
 
-        <!-- Masonry Image Grid -->
-        <div id="masonryGrid" class="masonry-grid">
+        <!-- Justified Image Grid -->
+        <div id="justifiedGrid" class="justified-grid">
           <!-- Images injected here -->
         </div>
 
@@ -610,7 +616,7 @@
       addCurrentFolderToViewBtn: document.getElementById('addCurrentFolderToViewBtn'),
       subfoldersSection: document.getElementById('subfoldersSection'),
       subfoldersGrid: document.getElementById('subfoldersGrid'),
-      masonryGrid: document.getElementById('masonryGrid'),
+      justifiedGrid: document.getElementById('justifiedGrid'),
       emptyFolderNotice: document.getElementById('emptyFolderNotice'),
 
       selectionActionBar: document.getElementById('selectionActionBar'),
@@ -748,7 +754,8 @@
           folderPath,
           relativePath: relPath,
           file,
-          url
+          url,
+          aspectRatio: 1.33 // Default fallback until intrinsic dimensions load
         };
 
         state.imagesById.set(imgId, imgObj);
@@ -953,7 +960,6 @@
       state.folderViewMode = newMode;
       const isGrid = newMode === 'grid';
 
-      // Update View Mode Button Styles
       dom.viewGridBtn.className = `px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
         isGrid ? 'bg-studio-hover text-white' : 'text-studio-muted hover:text-white'
       }`;
@@ -969,7 +975,6 @@
         dom.folderViewContainer.classList.add('hidden');
         dom.customViewContainer.classList.remove('hidden');
 
-        // Populate carousel images from active folder
         const node = state.folders.get(state.activeFolderPath);
         if (node) {
           const imageIds = state.includeSubfolders ? node.recursiveImageIds : node.directImageIds;
@@ -978,6 +983,17 @@
           renderCarousel();
         }
       }
+    }
+
+    /**
+     * Helper to apply justified flex-grow and flex-basis sizing based on aspect ratio
+     */
+    function applyJustifiedMetrics(itemEl, aspectRatio) {
+      const targetHeight = window.innerWidth <= 640 ? 155 : 220;
+      const ratio = aspectRatio && aspectRatio > 0 ? aspectRatio : 1.33;
+      const flexBasis = Math.round(targetHeight * ratio);
+      itemEl.style.flexGrow = String(ratio);
+      itemEl.style.flexBasis = `${flexBasis}px`;
     }
 
     function renderFolderContents() {
@@ -1050,8 +1066,8 @@
         dom.subfoldersSection.classList.add('hidden');
       }
 
-      // Render Masonry Grid
-      dom.masonryGrid.innerHTML = '';
+      // Render Justified Row Grid (Left-to-Right, Uniform Row Height, Aspect-Ratio Widths)
+      dom.justifiedGrid.innerHTML = '';
       if (imageIds.length === 0) {
         dom.emptyFolderNotice.classList.remove('hidden');
         return;
@@ -1065,9 +1081,11 @@
 
         const isSelected = state.selectedImageIds.has(imgId);
         const item = document.createElement('div');
-        item.className = `masonry-item group ${isSelected ? 'selected' : ''}`;
+        item.className = `justified-item group ${isSelected ? 'selected' : ''}`;
         item.dataset.imgId = imgId;
         item.dataset.index = idx;
+
+        applyJustifiedMetrics(item, imgObj.aspectRatio);
 
         item.innerHTML = `
           <img src="${imgObj.url}" alt="${escapeHtml(imgObj.name)}" loading="lazy" />
@@ -1095,6 +1113,15 @@
           </div>
         `;
 
+        // Update flex ratio accurately once intrinsic image dimensions finish loading
+        const imgEl = item.querySelector('img');
+        imgEl.addEventListener('load', () => {
+          if (imgEl.naturalWidth && imgEl.naturalHeight) {
+            imgObj.aspectRatio = imgEl.naturalWidth / imgEl.naturalHeight;
+            applyJustifiedMetrics(item, imgObj.aspectRatio);
+          }
+        });
+
         const toggleSelect = (e) => {
           e.stopPropagation();
           handleImageSelection(imgId, idx, imageIds, e.shiftKey);
@@ -1113,7 +1140,7 @@
         fragment.appendChild(item);
       });
 
-      dom.masonryGrid.appendChild(fragment);
+      dom.justifiedGrid.appendChild(fragment);
     }
 
     /**
@@ -1147,7 +1174,7 @@
         dom.selectionActionBar.classList.add('hidden');
       }
 
-      dom.masonryGrid.querySelectorAll('.masonry-item').forEach(el => {
+      dom.justifiedGrid.querySelectorAll('.justified-item').forEach(el => {
         const id = el.dataset.imgId;
         const selected = state.selectedImageIds.has(id);
         el.classList.toggle('selected', selected);
@@ -1305,10 +1332,6 @@
       }
 
       const currentImg = state.carouselImages[index];
-      // In folder carousel mode, update counter badge dynamically
-      if (state.mode === 'folder') {
-        dom.carouselPrevBtn.classList.add('hidden'); // or keep clean, but customViewControls has counterBadge. Let's make sure counterBadge updates for folder carousel too!
-      }
       dom.carouselCounterBadge.textContent = `${index + 1} / ${state.carouselImages.length}`;
 
       if (currentImg) {
@@ -1406,6 +1429,11 @@
       window.addEventListener('resize', () => {
         if ((state.mode === 'custom' || (state.mode === 'folder' && state.folderViewMode === 'carousel')) && state.carouselImages.length > 0) {
           centerCarouselOnIndex(state.carouselIndex, false);
+        } else if (state.mode === 'folder' && state.folderViewMode === 'grid') {
+          dom.justifiedGrid.querySelectorAll('.justified-item').forEach(el => {
+            const imgObj = state.imagesById.get(el.dataset.imgId);
+            if (imgObj) applyJustifiedMetrics(el, imgObj.aspectRatio);
+          });
         }
       });
     }
