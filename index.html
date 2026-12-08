@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -39,17 +40,21 @@
       scrollbar-width: thin;
       scrollbar-color: #2c2c38 #09090b;
     }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
+
     ::-webkit-scrollbar-track {
       background: #09090b;
     }
+
     ::-webkit-scrollbar-thumb {
       background: #2c2c38;
       border-radius: 9999px;
     }
+
     ::-webkit-scrollbar-thumb:hover {
       background: #3f3f50;
     }
@@ -60,6 +65,7 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+
     /* Prevent the final incomplete row from stretching into giant images */
     .justified-grid::after {
       content: '';
@@ -75,19 +81,23 @@
       height: 220px;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
     @media (max-width: 640px) {
       .justified-item {
         height: 155px;
       }
     }
+
     .justified-item:hover {
       border-color: #3f3f52;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
     }
+
     .justified-item.selected {
       border-color: #6366f1;
       box-shadow: 0 0 0 2px #6366f1, 0 12px 28px -6px rgba(99, 102, 241, 0.35);
     }
+
     .justified-item img {
       width: 100%;
       height: 100%;
@@ -95,6 +105,7 @@
       display: block;
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .justified-item:hover img {
       transform: scale(1.02);
     }
@@ -117,6 +128,7 @@
       will-change: transform;
       transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .carousel-track.dragging {
       transition: none;
     }
@@ -171,38 +183,61 @@
       width: auto;
       height: auto;
       object-fit: contain;
-      pointer-events: none;
       border-radius: 10px;
+      transform-origin: center center;
+      will-change: transform;
+      transition: transform 0.05s linear;
+    }
+
+    .carousel-card.active img {
+      cursor: grab;
+    }
+
+    .carousel-card.active img.zoomed {
+      cursor: move;
     }
 
     /* Subtle animations */
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
+
     .animate-fade-up {
       animation: fadeSlideUp 0.25s ease forwards;
     }
   </style>
 </head>
+
 <body class="bg-studio-bg text-studio-text font-sans antialiased h-screen w-screen overflow-hidden flex flex-col">
 
   <!-- Hidden Folder Input -->
   <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden" />
 
   <!-- Top Header Bar -->
-  <header class="h-14 border-b border-studio-border bg-studio-panel/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30">
+  <header
+    class="h-14 border-b border-studio-border bg-studio-panel/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30">
     <div class="flex items-center gap-2.5 min-w-0">
-      <button id="toggleSidebarBtn" title="Toggle Sidebar" class="p-2 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover transition">
+      <button id="toggleSidebarBtn" title="Toggle Sidebar"
+        class="p-2 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
         </svg>
       </button>
 
       <div class="flex items-center gap-2 shrink-0">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/20">
+        <div
+          class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/20">
           <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
           </svg>
         </div>
         <span class="font-semibold tracking-tight text-sm sm:text-base hidden sm:inline">Lumina</span>
@@ -222,42 +257,58 @@
       <div id="folderControls" class="hidden items-center gap-2">
         <!-- View Mode Switcher (Grid vs Carousel) -->
         <div class="flex items-center bg-studio-card border border-studio-border rounded-lg p-0.5">
-          <button id="viewGridBtn" title="Grid View" class="px-2.5 py-1 rounded-md text-xs font-medium bg-studio-hover text-white transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+          <button id="viewGridBtn" title="Grid View"
+            class="px-2.5 py-1 rounded-md text-xs font-medium bg-studio-hover text-white transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
             <span class="hidden sm:inline">Grid</span>
           </button>
-          <button id="viewCarouselBtn" title="Carousel View" class="px-2.5 py-1 rounded-md text-xs font-medium text-studio-muted hover:text-white transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.848 3.75h15.696c1.121 0 2.033-.912 2.033-2.033v-10.934c0-1.121-.912-2.033-2.033-2.033H4.152c-1.121 0-2.033.912-2.033 2.033v10.934c0.001 1.121.912 2.033 2.033 2.033z"/></svg>
+          <button id="viewCarouselBtn" title="Carousel View"
+            class="px-2.5 py-1 rounded-md text-xs font-medium text-studio-muted hover:text-white transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 4.5v15m6-15v15m-10.848 3.75h15.696c1.121 0 2.033-.912 2.033-2.033v-10.934c0-1.121-.912-2.033-2.033-2.033H4.152c-1.121 0-2.033.912-2.033 2.033v10.934c0.001 1.121.912 2.033 2.033 2.033z" />
+            </svg>
             <span class="hidden sm:inline">Carousel</span>
           </button>
         </div>
 
-        <label class="hidden md:flex items-center gap-2 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer hover:border-zinc-600 transition select-none">
+        <label
+          class="hidden md:flex items-center gap-2 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer hover:border-zinc-600 transition select-none">
           <input type="checkbox" id="recursiveToggle" class="accent-indigo-500 rounded cursor-pointer" checked />
           <span>Include subfolders</span>
         </label>
 
-        <button id="selectAllBtn" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border text-studio-muted hover:text-white hover:bg-studio-hover transition">
+        <button id="selectAllBtn"
+          class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border text-studio-muted hover:text-white hover:bg-studio-hover transition">
           Select All
         </button>
       </div>
 
       <!-- Custom View Specific Controls -->
       <div id="customViewControls" class="hidden items-center gap-2">
-        <span id="carouselCounterBadge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-studio-card border border-studio-border text-studio-muted">
+        <span id="carouselCounterBadge"
+          class="text-xs font-medium px-2.5 py-1 rounded-md bg-studio-card border border-studio-border text-studio-muted">
           0 / 0
         </span>
-        <button id="manageCustomViewBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:bg-studio-hover transition">
-          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+        <button id="manageCustomViewBtn"
+          class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:bg-studio-hover transition">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
           </svg>
           <span>Manage Items</span>
         </button>
       </div>
 
-      <button id="uploadFolderBtn" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white shadow-sm transition cursor-pointer">
+      <button id="uploadFolderBtn"
+        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white shadow-sm transition cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
         </svg>
         <span>Open Folder</span>
       </button>
@@ -268,14 +319,16 @@
   <div class="flex-1 flex overflow-hidden relative">
 
     <!-- Collapsible Left Sidebar -->
-    <aside id="sidebar" class="w-72 bg-studio-panel border-r border-studio-border flex flex-col shrink-0 transition-all duration-200 z-20 absolute md:relative inset-y-0 left-0 transform -translate-x-full md:translate-x-0">
+    <aside id="sidebar"
+      class="w-72 bg-studio-panel border-r border-studio-border flex flex-col shrink-0 transition-all duration-200 z-20 absolute md:relative inset-y-0 left-0 transform -translate-x-full md:translate-x-0">
       <div class="flex-1 overflow-y-auto p-3 space-y-6">
 
         <!-- Custom Views Section -->
         <div>
           <div class="flex items-center justify-between px-2 mb-2">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-studio-muted">Custom Views</span>
-            <button id="newCustomViewSidebarBtn" title="Create Custom View" class="p-1 rounded-md text-studio-muted hover:text-white hover:bg-studio-hover transition">
+            <button id="newCustomViewSidebarBtn" title="Create Custom View"
+              class="p-1 rounded-md text-studio-muted hover:text-white hover:bg-studio-hover transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
@@ -293,7 +346,8 @@
             <span id="totalImagesCount" class="text-[11px] text-studio-muted">0 imgs</span>
           </div>
           <div id="folderTreeContainer" class="space-y-0.5 text-sm">
-            <div class="px-2 py-4 text-xs text-studio-muted text-center border border-dashed border-studio-border rounded-lg">
+            <div
+              class="px-2 py-4 text-xs text-studio-muted text-center border border-dashed border-studio-border rounded-lg">
               Upload a local folder to browse its directory tree
             </div>
           </div>
@@ -302,7 +356,8 @@
       </div>
 
       <!-- Sidebar Footer Stats -->
-      <div class="p-3 border-t border-studio-border text-[11px] text-studio-muted flex items-center justify-between bg-studio-bg/40">
+      <div
+        class="p-3 border-t border-studio-border text-[11px] text-studio-muted flex items-center justify-between bg-studio-bg/40">
         <span>Local-only • Zero upload</span>
         <span id="sidebarMemoryHint">Ready</span>
       </div>
@@ -317,18 +372,23 @@
       <!-- Empty / Welcome State -->
       <div id="emptyStateView" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <div class="max-w-md w-full bg-studio-panel border border-studio-border rounded-2xl p-8 shadow-2xl">
-          <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-5">
+          <div
+            class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-5">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
             </svg>
           </div>
           <h1 class="text-xl font-semibold text-white mb-2">Open a Local Image Folder</h1>
           <p class="text-sm text-studio-muted mb-6 leading-relaxed">
-            Select any folder on your device. All images across subfolders will be indexed instantly in your browser, ready for justified gallery browsing and full-screen carousels.
+            Select any folder on your device. All images across subfolders will be indexed instantly in your browser,
+            ready for justified gallery browsing and full-screen carousels.
           </p>
-          <button id="heroUploadBtn" class="w-full py-3 px-4 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white font-medium text-sm shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <button id="heroUploadBtn"
+            class="w-full py-3 px-4 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white font-medium text-sm shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
             </svg>
             <span>Choose Folder</span>
           </button>
@@ -347,12 +407,15 @@
             <p id="currentFolderSubtitle" class="text-xs text-studio-muted mt-0.5">0 images</p>
           </div>
           <div class="flex items-center gap-2">
-            <label class="flex md:hidden items-center gap-1.5 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer">
+            <label
+              class="flex md:hidden items-center gap-1.5 text-xs text-studio-muted bg-studio-card border border-studio-border px-2.5 py-1.5 rounded-lg cursor-pointer">
               <input type="checkbox" id="recursiveToggleMobile" class="accent-indigo-500 rounded" checked />
               <span>Subfolders</span>
             </label>
-            <button id="addCurrentFolderToViewBtn" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:border-indigo-500/60 hover:bg-studio-hover transition">
-              <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button id="addCurrentFolderToViewBtn"
+              class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border text-zinc-200 hover:border-indigo-500/60 hover:bg-studio-hover transition">
+              <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               <span>Add Folder to View</span>
@@ -386,20 +449,23 @@
           </div>
 
           <!-- Left / Right Navigation Buttons -->
-          <button id="carouselPrevBtn" title="Previous (Left Arrow)" class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
+          <button id="carouselPrevBtn" title="Previous (Left Arrow)"
+            class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
           </button>
 
-          <button id="carouselNextBtn" title="Next (Right Arrow)" class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
+          <button id="carouselNextBtn" title="Next (Right Arrow)"
+            class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/85 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition opacity-80 hover:opacity-100 shadow-xl">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
           </button>
 
           <!-- Subtle Bottom Active Image Caption Pill -->
-          <div id="carouselCaptionBar" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[90vw] px-3.5 py-1.5 rounded-full bg-black/65 border border-white/10 backdrop-blur-md flex items-center gap-3 text-xs text-zinc-300 pointer-events-none">
+          <div id="carouselCaptionBar"
+            class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[90vw] px-3.5 py-1.5 rounded-full bg-black/65 border border-white/10 backdrop-blur-md flex items-center gap-3 text-xs text-zinc-300 pointer-events-none">
             <span id="carouselActiveName" class="font-medium text-white truncate max-w-[45vw]">image.jpg</span>
             <span class="text-white/25">•</span>
             <span id="carouselActiveFolder" class="text-zinc-400 truncate max-w-[30vw]">folder</span>
@@ -407,13 +473,15 @@
         </div>
 
         <!-- Empty Custom View State -->
-        <div id="emptyCustomViewNotice" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-studio-bg z-10">
+        <div id="emptyCustomViewNotice"
+          class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-studio-bg z-10">
           <div class="max-w-sm bg-studio-panel border border-studio-border rounded-2xl p-6">
             <h3 class="text-base font-semibold text-white mb-1.5">No Images in View</h3>
             <p class="text-xs text-studio-muted mb-4 leading-relaxed">
               This folder or custom view does not contain any images matching current filters.
             </p>
-            <button id="backToFoldersBtn" class="px-4 py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
+            <button id="backToFoldersBtn"
+              class="px-4 py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
               Browse Folders
             </button>
           </div>
@@ -421,22 +489,26 @@
       </div>
 
       <!-- Floating Multi-Select Action Bar -->
-      <div id="selectionActionBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-studio-panel/95 border border-indigo-500/40 backdrop-blur-xl shadow-2xl shadow-black/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 sm:gap-4 animate-fade-up">
+      <div id="selectionActionBar"
+        class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-studio-panel/95 border border-indigo-500/40 backdrop-blur-xl shadow-2xl shadow-black/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 sm:gap-4 animate-fade-up">
         <div class="flex items-center gap-2">
-          <span id="selectedCountBadge" class="px-2 py-0.5 rounded-md bg-indigo-500 text-white text-xs font-semibold">0</span>
+          <span id="selectedCountBadge"
+            class="px-2 py-0.5 rounded-md bg-indigo-500 text-white text-xs font-semibold">0</span>
           <span class="text-xs sm:text-sm font-medium text-zinc-200">selected</span>
         </div>
 
         <div class="h-4 w-px bg-studio-border"></div>
 
-        <button id="openAddSelectedModalBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs sm:text-sm font-medium transition shadow-md shadow-indigo-500/20">
+        <button id="openAddSelectedModalBtn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs sm:text-sm font-medium transition shadow-md shadow-indigo-500/20">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
           <span>Add to Custom View</span>
         </button>
 
-        <button id="clearSelectionBtn" class="text-xs text-studio-muted hover:text-white px-2 py-1.5 rounded-lg hover:bg-studio-hover transition">
+        <button id="clearSelectionBtn"
+          class="text-xs text-studio-muted hover:text-white px-2 py-1.5 rounded-lg hover:bg-studio-hover transition">
           Clear
         </button>
       </div>
@@ -445,24 +517,30 @@
   </div>
 
   <!-- Modal 1: Add Images / Folder to Custom View -->
-  <div id="addToViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="addToViewModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-md w-full p-5 shadow-2xl animate-fade-up">
       <div class="flex items-center justify-between mb-3">
         <h3 id="addToViewModalTitle" class="text-base font-semibold text-white">Add to Custom View</h3>
-        <button data-close-modal="addToViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+        <button data-close-modal="addToViewModal"
+          class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-      <p id="addToViewModalDesc" class="text-xs text-studio-muted mb-4">Choose a target custom view or create a new one.</p>
+      <p id="addToViewModalDesc" class="text-xs text-studio-muted mb-4">Choose a target custom view or create a new one.
+      </p>
 
       <!-- Create New Custom View Inline -->
       <div class="mb-4">
-        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Create New View</label>
+        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Create New
+          View</label>
         <div class="flex gap-2">
-          <input type="text" id="newViewInlineInput" placeholder="e.g. Favorites, Moodboard..." class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
-          <button id="createAndAddBtn" class="px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium shrink-0 transition">
+          <input type="text" id="newViewInlineInput" placeholder="e.g. Favorites, Moodboard..."
+            class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+          <button id="createAndAddBtn"
+            class="px-3.5 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium shrink-0 transition">
             Create & Add
           </button>
         </div>
@@ -470,7 +548,8 @@
 
       <!-- Existing Views List -->
       <div>
-        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Or Select Existing View</label>
+        <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">Or Select
+          Existing View</label>
         <div id="modalExistingViewsList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
           <!-- Populated dynamically -->
         </div>
@@ -479,11 +558,14 @@
   </div>
 
   <!-- Modal 2: Manage Custom View Items & Settings -->
-  <div id="manageViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col max-h-[85vh] animate-fade-up">
+  <div id="manageViewModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      class="bg-studio-panel border border-studio-border rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col max-h-[85vh] animate-fade-up">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-semibold text-white">Manage Custom View</h3>
-        <button data-close-modal="manageViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+        <button data-close-modal="manageViewModal"
+          class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -494,8 +576,10 @@
       <div class="mb-4">
         <label class="block text-[11px] font-medium text-studio-muted uppercase tracking-wider mb-1.5">View Name</label>
         <div class="flex gap-2">
-          <input type="text" id="renameCustomViewInput" class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-          <button id="saveRenameViewBtn" class="px-3.5 py-2 rounded-xl bg-studio-card border border-studio-border hover:bg-studio-hover text-xs font-medium text-white transition">
+          <input type="text" id="renameCustomViewInput"
+            class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button id="saveRenameViewBtn"
+            class="px-3.5 py-2 rounded-xl bg-studio-card border border-studio-border hover:bg-studio-hover text-xs font-medium text-white transition">
             Rename
           </button>
         </div>
@@ -514,10 +598,12 @@
 
       <!-- Footer Delete Button -->
       <div class="pt-3 border-t border-studio-border flex items-center justify-between">
-        <button id="deleteCustomViewBtn" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-medium transition">
+        <button id="deleteCustomViewBtn"
+          class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-medium transition">
           Delete Custom View
         </button>
-        <button data-close-modal="manageViewModal" class="px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
+        <button data-close-modal="manageViewModal"
+          class="px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">
           Done
         </button>
       </div>
@@ -525,27 +611,56 @@
   </div>
 
   <!-- Modal 3: Create New Custom View (From Sidebar) -->
-  <div id="createViewModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="createViewModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-up">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-semibold text-white">New Custom View</h3>
-        <button data-close-modal="createViewModal" class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
+        <button data-close-modal="createViewModal"
+          class="p-1 rounded-lg text-studio-muted hover:text-white hover:bg-studio-hover">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
       <p class="text-xs text-studio-muted mb-3">Create a custom horizontal carousel collection.</p>
-      <input type="text" id="createViewModalInput" placeholder="Enter view name..." class="w-full bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 mb-4" />
+      <input type="text" id="createViewModalInput" placeholder="Enter view name..."
+        class="w-full bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 mb-4" />
       <div class="flex justify-end gap-2">
-        <button data-close-modal="createViewModal" class="px-3.5 py-2 rounded-xl bg-studio-card text-xs text-studio-muted hover:text-white transition">Cancel</button>
-        <button id="confirmCreateViewBtn" class="px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">Create</button>
+        <button data-close-modal="createViewModal"
+          class="px-3.5 py-2 rounded-xl bg-studio-card text-xs text-studio-muted hover:text-white transition">Cancel</button>
+        <button id="confirmCreateViewBtn"
+          class="px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-medium transition">Create</button>
       </div>
     </div>
   </div>
 
+  <!-- Image Lightbox -->
+  <div id="imageLightbox" class="hidden fixed inset-0 z-[100] bg-black/95 flex items-center justify-center">
+
+    <button id="lightboxCloseBtn" class="absolute top-4 right-4 z-20 text-white text-3xl">
+      ×
+    </button>
+
+    <button id="lightboxPrevBtn" class="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white text-4xl">
+      ‹
+    </button>
+
+    <img id="lightboxImage" class="max-w-[95vw] max-h-[95vh] object-contain select-none" draggable="false">
+
+    <button id="lightboxNextBtn" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white text-4xl">
+      ›
+    </button>
+
+    <div id="lightboxCaption"
+      class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-sm bg-black/60 px-4 py-2 rounded">
+    </div>
+
+  </div>
+
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-16 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-studio-card border border-studio-border text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+  <div id="toast"
+    class="fixed top-16 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-studio-card border border-studio-border text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
     <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
     <span id="toastMessage">Saved</span>
   </div>
@@ -580,7 +695,17 @@
       dragStartX: 0,
       dragCurrentTranslate: 0,
       baseTranslate: 0,
-      wheelCooldown: 0
+      wheelCooldown: 0,
+      zoom: {
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+      },
+      lightboxImages: [],
+      lightboxIndex: 0
     };
 
     // DOM References
@@ -652,6 +777,13 @@
       createViewModal: document.getElementById('createViewModal'),
       createViewModalInput: document.getElementById('createViewModalInput'),
       confirmCreateViewBtn: document.getElementById('confirmCreateViewBtn'),
+
+      imageLightbox: document.getElementById('imageLightbox'),
+      lightboxImage: document.getElementById('lightboxImage'),
+      lightboxCaption: document.getElementById('lightboxCaption'),
+      lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
+      lightboxPrevBtn: document.getElementById('lightboxPrevBtn'),
+      lightboxNextBtn: document.getElementById('lightboxNextBtn'),
 
       toast: document.getElementById('toast'),
       toastMessage: document.getElementById('toastMessage')
@@ -853,11 +985,10 @@
         const count = resolveCustomViewImages(cv).length;
 
         const btn = document.createElement('button');
-        btn.className = `w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition ${
-          isActive
-            ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
-            : 'text-zinc-300 hover:bg-studio-hover border border-transparent'
-        }`;
+        btn.className = `w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition ${isActive
+          ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+          : 'text-zinc-300 hover:bg-studio-hover border border-transparent'
+          }`;
         btn.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
             <svg class="w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-studio-muted'}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -887,11 +1018,10 @@
 
         const isActive = state.mode === 'folder' && state.activeFolderPath === folderPath;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-1 pr-1.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${
-          isActive
-            ? 'bg-studio-hover text-white font-medium'
-            : 'text-zinc-300 hover:bg-studio-hover/60'
-        }`;
+        row.className = `group flex items-center justify-between gap-1 pr-1.5 py-1.5 rounded-lg text-xs cursor-pointer transition ${isActive
+          ? 'bg-studio-hover text-white font-medium'
+          : 'text-zinc-300 hover:bg-studio-hover/60'
+          }`;
         row.style.paddingLeft = `${8 + depth * 14}px`;
 
         const leftPart = document.createElement('div');
@@ -960,12 +1090,10 @@
       state.folderViewMode = newMode;
       const isGrid = newMode === 'grid';
 
-      dom.viewGridBtn.className = `px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
-        isGrid ? 'bg-studio-hover text-white' : 'text-studio-muted hover:text-white'
-      }`;
-      dom.viewCarouselBtn.className = `px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
-        !isGrid ? 'bg-studio-hover text-white' : 'text-studio-muted hover:text-white'
-      }`;
+      dom.viewGridBtn.className = `px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${isGrid ? 'bg-studio-hover text-white' : 'text-studio-muted hover:text-white'
+        }`;
+      dom.viewCarouselBtn.className = `px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${!isGrid ? 'bg-studio-hover text-white' : 'text-studio-muted hover:text-white'
+        }`;
 
       if (isGrid) {
         dom.customViewContainer.classList.add('hidden');
@@ -996,6 +1124,57 @@
       itemEl.style.flexBasis = `${flexBasis}px`;
     }
 
+    function openLightbox(imageIds, startIndex) {
+
+      state.lightboxImages =
+        imageIds
+          .map(id => state.imagesById.get(id))
+          .filter(Boolean);
+
+      state.lightboxIndex = startIndex;
+
+      updateLightbox();
+
+      dom.imageLightbox.classList.remove('hidden');
+    }
+
+    function updateLightbox() {
+
+      const img =
+        state.lightboxImages[state.lightboxIndex];
+
+      if (!img) return;
+
+      dom.lightboxImage.src = img.url;
+
+      dom.lightboxCaption.textContent =
+        `${state.lightboxIndex + 1} / ${state.lightboxImages.length} • ${img.name}`;
+    }
+
+    function closeLightbox() {
+
+      dom.imageLightbox.classList.add('hidden');
+    }
+
+    function nextLightboxImage() {
+
+      if (
+        state.lightboxIndex <
+        state.lightboxImages.length - 1
+      ) {
+        state.lightboxIndex++;
+        updateLightbox();
+      }
+    }
+
+    function previousLightboxImage() {
+
+      if (state.lightboxIndex > 0) {
+        state.lightboxIndex--;
+        updateLightbox();
+      }
+    }
+
     function renderFolderContents() {
       const node = state.folders.get(state.activeFolderPath);
       if (!node) return;
@@ -1007,8 +1186,7 @@
           const pathUpToHere = parts.slice(0, idx + 1).join('/');
           const isLast = idx === parts.length - 1;
           return `
-            <button data-crumb-path="${escapeHtml(pathUpToHere)}" class="truncate hover:text-white transition ${
-              isLast ? 'text-white font-medium' : 'text-studio-muted'
+            <button data-crumb-path="${escapeHtml(pathUpToHere)}" class="truncate hover:text-white transition ${isLast ? 'text-white font-medium' : 'text-studio-muted'
             }">${escapeHtml(part)}</button>
             ${!isLast ? '<span class="text-studio-border">/</span>' : ''}
           `;
@@ -1021,9 +1199,8 @@
 
       const imageIds = state.includeSubfolders ? node.recursiveImageIds : node.directImageIds;
       dom.currentFolderTitle.textContent = node.name;
-      dom.currentFolderSubtitle.textContent = `${imageIds.length} image${imageIds.length === 1 ? '' : 's'} ${
-        state.includeSubfolders ? '(including subfolders)' : '(direct files only)'
-      }`;
+      dom.currentFolderSubtitle.textContent = `${imageIds.length} image${imageIds.length === 1 ? '' : 's'} ${state.includeSubfolders ? '(including subfolders)' : '(direct files only)'
+        }`;
 
       // Render Subfolders Grid
       const childPaths = Array.from(node.childrenPaths).sort((a, b) =>
@@ -1091,10 +1268,9 @@
           <img src="${imgObj.url}" alt="${escapeHtml(imgObj.name)}" loading="lazy" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
 
-          <button type="button" title="Select image" class="select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${
-            isSelected
-              ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
-              : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
+          <button type="button" title="Select image" class="select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${isSelected
+            ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
+            : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
           }">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -1129,7 +1305,15 @@
 
         item.querySelector('.select-toggle-btn').addEventListener('click', toggleSelect);
         item.addEventListener('click', (e) => {
-          handleImageSelection(imgId, idx, imageIds, e.shiftKey);
+
+          if (
+            e.target.closest('.select-toggle-btn') ||
+            e.target.closest('.quick-add-btn')
+          ) {
+            return;
+          }
+
+          openLightbox(imageIds, idx);
         });
 
         item.querySelector('.quick-add-btn').addEventListener('click', (e) => {
@@ -1180,11 +1364,10 @@
         el.classList.toggle('selected', selected);
         const btn = el.querySelector('.select-toggle-btn');
         if (btn) {
-          btn.className = `select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${
-            selected
-              ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
-              : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
-          }`;
+          btn.className = `select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${selected
+            ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
+            : 'bg-black/55 border-white/30 text-transparent hover:border-white opacity-85 sm:opacity-0 group-hover:opacity-100'
+            }`;
         }
       });
     }
@@ -1232,6 +1415,38 @@
     }
 
     /**
+     * Reset image zoom
+     */
+    function resetZoom() {
+      state.zoom.scale = 1;
+      state.zoom.offsetX = 0;
+      state.zoom.offsetY = 0;
+      updateZoomedImage();
+    }
+
+    function increaseZoom() {
+      state.zoom.scale += 0.5;
+      updateZoomedImage();
+    }
+
+    function updateZoomedImage() {
+      const img =
+        dom.carouselTrack.querySelector(
+          '.carousel-card.active img'
+        );
+
+      if (!img) return;
+
+      img.style.transform =
+        `translate(${state.zoom.offsetX}px, ${state.zoom.offsetY}px) scale(${state.zoom.scale})`;
+
+      img.classList.toggle(
+        'zoomed',
+        state.zoom.scale > 1
+      );
+    }
+
+    /**
      * Build & Position the Full-Viewport Horizontal Carousel
      */
     function renderCarousel() {
@@ -1264,6 +1479,34 @@
         img.src = imgObj.url;
         img.alt = imgObj.name;
         img.draggable = false;
+        img.addEventListener('mousedown', (e) => {
+          if (state.zoom.scale <= 1) return;
+
+          e.stopPropagation();
+
+          state.zoom.dragging = true;
+          state.zoom.dragStartX = e.clientX;
+          state.zoom.dragStartY = e.clientY;
+        });
+        img.addEventListener('wheel', (e) => {
+          e.preventDefault();
+
+          if (e.deltaY < 0) {
+            state.zoom.scale += 0.5;
+          } else {
+            state.zoom.scale = Math.max(
+              1,
+              state.zoom.scale - 0.5
+            );
+          }
+
+          if (state.zoom.scale === 1) {
+            state.zoom.offsetX = 0;
+            state.zoom.offsetY = 0;
+          }
+
+          updateZoomedImage();
+        }, { passive: false });
 
         img.addEventListener('load', () => {
           if (state.mode === 'custom' || (state.mode === 'folder' && state.folderViewMode === 'carousel')) {
@@ -1296,6 +1539,7 @@
 
       const targetIndex = Math.max(0, Math.min(total - 1, index));
       state.carouselIndex = targetIndex;
+      resetZoom();
 
       const slides = dom.carouselTrack.children;
       for (let i = 0; i < slides.length; i++) {
@@ -1344,6 +1588,8 @@
       dom.carouselPrevBtn.style.opacity = index === 0 ? '0.25' : '';
       dom.carouselNextBtn.disabled = index === state.carouselImages.length - 1;
       dom.carouselNextBtn.style.opacity = index === state.carouselImages.length - 1 ? '0.25' : '';
+
+      updateZoomedImage();
     }
 
     /**
@@ -1358,6 +1604,7 @@
       const onPointerDown = (e) => {
         if ((state.mode !== 'custom' && !(state.mode === 'folder' && state.folderViewMode === 'carousel')) || state.carouselImages.length === 0) return;
         if (e.target.closest('button')) return;
+        if (state.zoom.scale > 1) return;
         pointerDown = true;
         state.isDragging = false;
         startX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
@@ -1436,6 +1683,27 @@
           });
         }
       });
+
+      // Added for zoom
+      window.addEventListener('mousemove', (e) => {
+        if (!state.zoom.dragging) return;
+
+        const dx = e.clientX - state.zoom.dragStartX;
+        const dy = e.clientY - state.zoom.dragStartY;
+
+        state.zoom.offsetX += dx;
+        state.zoom.offsetY += dy;
+
+        state.zoom.dragStartX = e.clientX;
+        state.zoom.dragStartY = e.clientY;
+
+        updateZoomedImage();
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.zoom.dragging = false;
+      });
+      // Ended for zoom
     }
 
     /**
@@ -1747,6 +2015,29 @@
         }
       });
 
+      dom.lightboxCloseBtn.addEventListener(
+        'click',
+        closeLightbox
+      );
+
+      dom.lightboxPrevBtn.addEventListener(
+        'click',
+        previousLightboxImage
+      );
+
+      dom.lightboxNextBtn.addEventListener(
+        'click',
+        nextLightboxImage
+      );
+
+      dom.imageLightbox.addEventListener(
+        'click',
+        (e) => {
+          if (e.target === dom.imageLightbox)
+            closeLightbox();
+        }
+      );
+
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
       });
@@ -1759,6 +2050,23 @@
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT') return;
 
+        if (!dom.imageLightbox.classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            closeLightbox();
+            return;
+          }
+
+          if (e.key === 'ArrowLeft') {
+            previousLightboxImage();
+            return;
+          }
+
+          if (e.key === 'ArrowRight') {
+            nextLightboxImage();
+            return;
+          }
+        }
+
         if (e.key === 'Escape') {
           closeModal('addToViewModal');
           closeModal('manageViewModal');
@@ -1767,11 +2075,62 @@
           return;
         }
 
-        if ((state.mode === 'custom' || (state.mode === 'folder' && state.folderViewMode === 'carousel')) && state.carouselImages.length > 0) {
+        if (
+          (state.mode === 'custom' ||
+            (state.mode === 'folder' &&
+              state.folderViewMode === 'carousel')) &&
+          state.carouselImages.length > 0
+        ) {
+
+          if (e.ctrlKey && e.key === 'ArrowUp') {
+            e.preventDefault();
+            increaseZoom();
+            return;
+          }
+
+          if (e.ctrlKey && e.key === 'ArrowDown') {
+            e.preventDefault();
+            resetZoom();
+            return;
+          }
+
+          if (state.zoom.scale > 1) {
+
+            const step = 50;
+
+            switch (e.key) {
+
+              case 'ArrowLeft':
+                state.zoom.offsetX += step;
+                break;
+
+              case 'ArrowRight':
+                state.zoom.offsetX -= step;
+                break;
+
+              case 'ArrowUp':
+                state.zoom.offsetY += step;
+                break;
+
+              case 'ArrowDown':
+                state.zoom.offsetY -= step;
+                break;
+
+              default:
+                return;
+            }
+
+            e.preventDefault();
+            updateZoomedImage();
+            return;
+          }
+
           if (e.key === 'ArrowLeft') {
             e.preventDefault();
             goToCarouselSlide(state.carouselIndex - 1);
-          } else if (e.key === 'ArrowRight') {
+          }
+
+          else if (e.key === 'ArrowRight') {
             e.preventDefault();
             goToCarouselSlide(state.carouselIndex + 1);
           }
@@ -1785,4 +2144,5 @@
     init();
   </script>
 </body>
+
 </html>
