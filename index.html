@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -217,7 +216,6 @@
 </head>
 
 <body class="bg-studio-bg text-studio-text font-sans antialiased h-screen w-screen overflow-hidden flex flex-col">
-
   <!-- Hidden Folder Input -->
   <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden" />
 
@@ -880,6 +878,14 @@
 
         const imgId = `img_${index}_${Date.now()}`;
         const url = URL.createObjectURL(file);
+        const dateStr = file.lastModified
+          ? new Date(file.lastModified).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            })
+          : 'Unknown date';
+
         const imgObj = {
           id: imgId,
           name: file.name,
@@ -887,7 +893,10 @@
           relativePath: relPath,
           file,
           url,
-          aspectRatio: 1.33 // Default fallback until intrinsic dimensions load
+          aspectRatio: 1.33, // Default fallback until intrinsic dimensions load
+          width: null,
+          height: null,
+          dateStr
         };
 
         state.imagesById.set(imgId, imgObj);
@@ -1125,7 +1134,6 @@
     }
 
     function openLightbox(imageIds, startIndex) {
-
       state.lightboxImages =
         imageIds
           .map(id => state.imagesById.get(id))
@@ -1139,7 +1147,6 @@
     }
 
     function updateLightbox() {
-
       const img =
         state.lightboxImages[state.lightboxIndex];
 
@@ -1152,12 +1159,10 @@
     }
 
     function closeLightbox() {
-
       dom.imageLightbox.classList.add('hidden');
     }
 
     function nextLightboxImage() {
-
       if (
         state.lightboxIndex <
         state.lightboxImages.length - 1
@@ -1168,7 +1173,6 @@
     }
 
     function previousLightboxImage() {
-
       if (state.lightboxIndex > 0) {
         state.lightboxIndex--;
         updateLightbox();
@@ -1266,7 +1270,7 @@
 
         item.innerHTML = `
           <img src="${imgObj.url}" alt="${escapeHtml(imgObj.name)}" loading="lazy" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"></div>
 
           <button type="button" title="Select image" class="select-toggle-btn absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition ${isSelected
             ? 'bg-indigo-500 border-indigo-400 text-white opacity-100'
@@ -1284,17 +1288,28 @@
             <span>Add</span>
           </button>
 
-          <div class="absolute bottom-2 left-2.5 right-2.5 text-[11px] text-zinc-200 truncate opacity-0 group-hover:opacity-100 transition pointer-events-none">
-            ${escapeHtml(imgObj.name)}
+          <div class="absolute bottom-2 left-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition pointer-events-none flex flex-col gap-0.5">
+            <div class="text-[11px] font-medium text-zinc-100 truncate">
+              ${escapeHtml(imgObj.name)}
+            </div>
+            <div class="img-meta text-[10px] text-zinc-300/90 truncate">
+              ${imgObj.width && imgObj.height ? `${imgObj.width} × ${imgObj.height} • ` : ''}${imgObj.dateStr}
+            </div>
           </div>
         `;
 
-        // Update flex ratio accurately once intrinsic image dimensions finish loading
+        // Update flex ratio & metadata accurately once intrinsic image dimensions finish loading
         const imgEl = item.querySelector('img');
+        const metaEl = item.querySelector('.img-meta');
         imgEl.addEventListener('load', () => {
           if (imgEl.naturalWidth && imgEl.naturalHeight) {
+            imgObj.width = imgEl.naturalWidth;
+            imgObj.height = imgEl.naturalHeight;
             imgObj.aspectRatio = imgEl.naturalWidth / imgEl.naturalHeight;
             applyJustifiedMetrics(item, imgObj.aspectRatio);
+            if (metaEl) {
+              metaEl.textContent = `${imgObj.width} × ${imgObj.height} • ${imgObj.dateStr}`;
+            }
           }
         });
 
@@ -1305,7 +1320,6 @@
 
         item.querySelector('.select-toggle-btn').addEventListener('click', toggleSelect);
         item.addEventListener('click', (e) => {
-
           if (
             e.target.closest('.select-toggle-btn') ||
             e.target.closest('.quick-add-btn')
@@ -2144,5 +2158,4 @@
     init();
   </script>
 </body>
-
 </html>
